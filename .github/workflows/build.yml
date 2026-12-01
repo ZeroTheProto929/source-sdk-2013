@@ -1,34 +1,68 @@
-name: Build HL2 Server DLL
-on: [workflow_dispatch]
+name: Build server.dll
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-2022
+    defaults:
+      run:
+        shell: cmd
+    env:
+      # Старый код Source SDK 2013: глушим ворнинги, которые на VS2022 стали ошибками/шумом
+      CL: /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_WARNINGS /wd4996 /wd4244 /wd4267 /wd4018 /wd4100 /wd4127 /wd4305 /wd4800 /wd4995
     steps:
       - uses: actions/checkout@v4
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-      - name: Generate Projects
+        with:
+          fetch-depth: 0
+
+      - name: Restore NuGet (для vcpkg/SDK-зависимостей, если есть)
+        run: nuget restore src\everything.sln || echo "no nuget pkgs"
+
+      - name: Generate projects
         working-directory: src
-        shell: cmd
-        run: |
-          call createallprojects.bat
-      - name: Build Server HL2
+        run: createallprojects.bat
+
+      - name: Find exact Server (HL2) target name in games.sln
         working-directory: src
-        shell: cmd
         run: |
-          if exist games.sln (
-            msbuild games.sln /t:"Server (HL2)" /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /p:TreatWarningAsError=false
-          ) else (
-            msbuild everything.sln /t:"Server (HL2)" /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /p:TreatWarningAsError=false
+          findstr /i /c:"Server" games.sln > _targets.txt
+          type _targets.txt
+          rem ищем строку вида  Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Server (HL2)" ...
+          for /f "tokens=2 delims==" %%a in ('findstr /i /c:"=" games.sln') do (
+            echo %%a
           )
-      - name: Collect DLL
-        shell: cmd
+          rem вытащим имя таргета в переменную
+          setlocal enabledelayedexpansion
+          for /f "delims=" %%t in ('findstr /i /r "Server.*HL2" games.sln') do set "TARGET_LINE=%%t"
+          echo TARGET_LINE=%TARGET_LINE%
+          rem имя между первыми кавычками после "="
+          for /f "tokens=2 delims=^" %%n in ('echo %TARGET_LINE%') do set "SERVER_TARGET=%%n"
+          echo SERVER_TARGET=%SERVER_TARGET%
+          echo "SERVER_TARGET=%SERVER_TARGET%" >> %GITHUB_ENV%
+
+      - name: Build server.dll (Release, Win32)
+        working-directory: src
         run: |
-          mkdir "%GITHUB_WORKSPACE%\output"
-          for /r "%GITHUB_WORKSPACE%" %%f in (server.dll) do copy /y "%%f" "%GITHUB_WORKSPACE%\output\server.dll"
-      - name: Upload Server DLL
+          msbuild games.sln /p:Configuration=Release /p:Platform=Win32 /t:"%SERVER_TARGET%" /m /v:minimal /p:WindowsTargetPlatformVersion=10.0 /p:PlatformToolset=v143
+        env:
+          SERVER_TARGET: ${{ env.SERVER_TARGET }}
+
+      - name: Locate server.dll
+        run: |
+          dir /s /b game\hl2\bin\server.dll > _dll.txt 2>nul
+          type _dll.txt
+          if not exist game\hl2\bin\server.dll dir /s /b server.dll > _dll.txt 2>nul
+          set /p DLLPATH=< _dll.txt
+          echo DLLPATH=%DLLPATH%
+          echo "DLLPATH=%DLLPATH%" >> %GITHUB_ENV%
+
+      - name: Upload server.dll
         uses: actions/upload-artifact@v4
         with:
-          name: super-turret-server-dll
-          path: output/server.dll
+          name: server-hl2-win32-release
+          path: ${{ env.DLLPATH }}
+          if-no-files-found: error
