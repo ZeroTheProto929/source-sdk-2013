@@ -3,7 +3,7 @@ on: [workflow_dispatch]
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - name: Setup MSBuild
@@ -13,7 +13,7 @@ jobs:
         run: devtools\bin\vpc.exe /hl2 /2013 /win32 +game /mksln games.sln
       - name: Build Server HL2
         working-directory: src
-        run: msbuild games.sln /t:Server_(HL2) /p:Configuration=Release /p:Platform=Win32
+        run: msbuild games.sln '/t:Server (HL2)' /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
       - name: Upload Server DLL
         uses: actions/upload-artifact@v4
         with:
