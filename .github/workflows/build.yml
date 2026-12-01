@@ -8,14 +8,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
-      - name: Generate and Build Server HL2
+      - name: Generate Projects
+        working-directory: src
+        run: devtools\bin\vpc.exe /hl2 /2013 /win32 +game /mksln games.sln
+      - name: Build Server HL2
+        working-directory: src
         shell: cmd
         run: |
-          if exist sp\src cd sp\src else cd src
-          devtools\bin\vpc.exe /hl2 /2013 /win32 +game /mksln games.sln
-          for /r %%f in (*server_hl2*.vcxproj) do msbuild "%%f" /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+          for /r %%f in (*server_hl2*.vcxproj) do msbuild "%%f" /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /p:TreatWarningAsError=false
           mkdir "%GITHUB_WORKSPACE%\output"
-          for /r %%f in (server.dll) do copy /y "%%f" "%GITHUB_WORKSPACE%\output\server.dll"
+          for /r "%GITHUB_WORKSPACE%" %%f in (server.dll) do copy /y "%%f" "%GITHUB_WORKSPACE%\output\server.dll"
       - name: Upload Server DLL
         uses: actions/upload-artifact@v4
         with:
