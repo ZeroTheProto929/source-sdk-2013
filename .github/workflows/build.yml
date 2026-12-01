@@ -25,11 +25,10 @@ jobs:
         working-directory: src
         run: call createallprojects.bat
 
-      - name: Build server.dll (Release, Win32)
+      - name: Build server.dll (Release)
         working-directory: src
         run: |
-          if exist games.sln (set SLN=games.sln) else (set SLN=everything.sln)
-          msbuild %SLN% /p:Configuration=Release /p:Platform=Win32 /t:Server__HL2_ /m /v:minimal /p:WindowsTargetPlatformVersion=10.0 /p:PlatformToolset=v143 /p:TreatWarningAsError=false
+          msbuild everything.sln /p:Configuration=Release /t:Server__HL2_ /m /v:minimal /p:WindowsTargetPlatformVersion=10.0 /p:PlatformToolset=v143 /p:TreatWarningAsError=false
 
       - name: Locate server.dll
         run: |
