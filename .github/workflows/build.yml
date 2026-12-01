@@ -12,15 +12,12 @@ jobs:
       run:
         shell: cmd
     env:
-      # Старый код Source SDK 2013: глушим ворнинги, которые на VS2022 стали ошибками/шумом
+      # Флаги для старого C++ кода SDK 2013 под VS2022
       CL: /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_WARNINGS /wd4996 /wd4244 /wd4267 /wd4018 /wd4100 /wd4127 /wd4305 /wd4800 /wd4995
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Restore NuGet (для vcpkg/SDK-зависимостей, если есть)
-        run: nuget restore src\everything.sln || echo "no nuget pkgs"
 
       - name: Generate projects
         working-directory: src
@@ -29,36 +26,39 @@ jobs:
       - name: Find exact Server (HL2) target name in games.sln
         working-directory: src
         run: |
-          findstr /i /c:"Server" games.sln > _targets.txt
-          type _targets.txt
-          rem ищем строку вида  Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Server (HL2)" ...
-          for /f "tokens=2 delims==" %%a in ('findstr /i /c:"=" games.sln') do (
-            echo %%a
-          )
-          rem вытащим имя таргета в переменную
           setlocal enabledelayedexpansion
-          for /f "delims=" %%t in ('findstr /i /r "Server.*HL2" games.sln') do set "TARGET_LINE=%%t"
-          echo TARGET_LINE=%TARGET_LINE%
-          rem имя между первыми кавычками после "="
-          for /f "tokens=2 delims=^" %%n in ('echo %TARGET_LINE%') do set "SERVER_TARGET=%%n"
-          echo SERVER_TARGET=%SERVER_TARGET%
-          echo "SERVER_TARGET=%SERVER_TARGET%" >> %GITHUB_ENV%
+          for /f "tokens=2 delims==" %%a in ('findstr /i /r "Project.*Server.*HL2" games.sln') do (
+            rem строка вида Project("{...}") = "Server (HL2)", ...
+            for /f "tokens=2 delims=^" %%n in ("%%a") do set "SERVER_TARGET=%%n"
+          )
+          if not defined SERVER_TARGET (
+            echo ERROR: Не найден таргет Server (HL2) в games.sln
+            exit /b 1
+          )
+          echo SERVER_TARGET=!SERVER_TARGET!
+          echo SERVER_TARGET=!SERVER_TARGET! >> %GITHUB_ENV%
 
       - name: Build server.dll (Release, Win32)
         working-directory: src
         run: |
-          msbuild games.sln /p:Configuration=Release /p:Platform=Win32 /t:"%SERVER_TARGET%" /m /v:minimal /p:WindowsTargetPlatformVersion=10.0 /p:PlatformToolset=v143
+          msbuild games.sln ^
+            /p:Configuration=Release ^
+            /p:Platform=Win32 ^
+            /t:"%SERVER_TARGET%" ^
+            /m ^
+            /v:minimal ^
+            /p:WindowsTargetPlatformVersion=10.0 ^
+            /p:PlatformToolset=v143
         env:
           SERVER_TARGET: ${{ env.SERVER_TARGET }}
 
       - name: Locate server.dll
         run: |
           dir /s /b game\hl2\bin\server.dll > _dll.txt 2>nul
-          type _dll.txt
-          if not exist game\hl2\bin\server.dll dir /s /b server.dll > _dll.txt 2>nul
+          if errorlevel 1 dir /s /b server.dll > _dll.txt 2>nul
           set /p DLLPATH=< _dll.txt
           echo DLLPATH=%DLLPATH%
-          echo "DLLPATH=%DLLPATH%" >> %GITHUB_ENV%
+          echo DLLPATH=%DLLPATH% >> %GITHUB_ENV%
 
       - name: Upload server.dll
         uses: actions/upload-artifact@v4
