@@ -8,14 +8,16 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
-      - name: Generate Projects
-        working-directory: src
-        run: devtools\bin\vpc.exe /hl2 /2013 /win32 +game /mksln games.sln
-      - name: Build Server HL2
-        working-directory: src
-        run: msbuild game\server\server_hl2.vcxproj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+      - name: Generate and Build Server HL2
+        shell: cmd
+        run: |
+          if exist sp\src cd sp\src else cd src
+          devtools\bin\vpc.exe /hl2 /2013 /win32 +game /mksln games.sln
+          for /r %%f in (*server_hl2*.vcxproj) do msbuild "%%f" /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143
+          mkdir "%GITHUB_WORKSPACE%\output"
+          for /r %%f in (server.dll) do copy /y "%%f" "%GITHUB_WORKSPACE%\output\server.dll"
       - name: Upload Server DLL
         uses: actions/upload-artifact@v4
         with:
           name: super-turret-server-dll
-          path: game/hl2/bin/server.dll
+          path: output/server.dll
