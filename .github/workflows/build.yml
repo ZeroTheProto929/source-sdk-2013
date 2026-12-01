@@ -1,0 +1,21 @@
+name: Build HL2 Server DLL
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+      - name: Generate Projects
+        working-directory: src
+        run: devtools\bin\vpc.exe /hl2 /2013 /win32 +game /mksln games.sln
+      - name: Build Server HL2
+        working-directory: src
+        run: msbuild games.sln /t:Server_(HL2) /p:Configuration=Release /p:Platform=Win32
+      - name: Upload Server DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: super-turret-server-dll
+          path: game/hl2/bin/server.dll
