@@ -300,7 +300,7 @@ void CNPC_FloorTurret::Spawn( void )
 
 	m_HackedGunPos	= Vector( 0, 0, 12.75 );
 	SetViewOffset( EyeOffset( ACT_IDLE ) );
-	m_flFieldOfView	= 0.4f; // 60 degrees
+	m_flFieldOfView	= -1.0f; // 60 degrees
 	m_takedamage	= DAMAGE_EVENTS_ONLY;
 	m_iHealth		= 100;
 	m_iMaxHealth	= 100;
@@ -830,7 +830,7 @@ void CNPC_FloorTurret::ActiveThink( void )
 	HackFindEnemy();
 	
 	//Update our think time
-	SetNextThink( gpGlobals->curtime + 0.1f );
+	SetNextThink( gpGlobals->curtime + 0.3f );
 
 	//If we've become inactive, go back to searching
 	if ( ( m_bActive == false ) || ( GetEnemy() == NULL ) )
@@ -1141,7 +1141,7 @@ void CNPC_FloorTurret::Shoot( const Vector &vecSrc, const Vector &vecDirToEnemy,
 		info.m_vecSrc = vecSrc;
 		info.m_vecDirShooting = vecDir;
 		info.m_iTracerFreq = 1;
-		info.m_iShots = 1;
+		info.m_iShots = 10;
 		info.m_pAttacker = this;
 		info.m_vecSpread = VECTOR_CONE_PRECALCULATED;
 		info.m_flDistance = MAX_COORD_RANGE;
@@ -1276,7 +1276,7 @@ void CNPC_FloorTurret::TippedThink( void )
 #endif
 			}
 
-			m_flShotTime = gpGlobals->curtime + 0.05f;
+			m_flShotTime = gpGlobals->curtime + 0.3f;
 		}
 
 		m_vecGoalAngles.x = GetAbsAngles().x + random->RandomFloat( -60, 60 );
@@ -1333,7 +1333,7 @@ void CNPC_FloorTurret::TippedThink( void )
 
 				// Start thinking slowly to see if we're ever set upright somehow
 				SetThink( &CNPC_FloorTurret::InactiveThink );
-				SetNextThink( gpGlobals->curtime + 1.0f );
+				SetNextThink( gpGlobals->curtime + 0.3f );
 			}
 		}
 	}
