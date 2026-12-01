@@ -25,10 +25,10 @@ jobs:
         run: |
           copy /y src\game\server\hl2\npc_turret_floor.cpp "%TEMP%\npc_turret_floor.cpp"
           git checkout 0759e2e8e179d5352d81d0d4aaded72c1704b7a9
-          copy /y "%TEMP%\npc_turret_floor.cpp" sp\src\game\server\hl2\npc_turret_floor.cpp
+          copy /y "%TEMP%\npc_turret_floor.cpp" src\game\server\hl2\npc_turret_floor.cpp
 
       - name: Build 32-bit HL2 server.dll
-        working-directory: sp\src
+        working-directory: src
         run: |
           devtools\bin\vpc.exe /hl2 /2013 /win32 +game /mksln games.sln
           msbuild games.sln /p:Configuration=Release /p:Platform=Win32 /t:Server__HL2_ /m /v:minimal /p:WindowsTargetPlatformVersion=10.0 /p:PlatformToolset=v143 /p:TreatWarningAsError=false
@@ -37,5 +37,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: server-hl2-win32-release
-          path: sp/game/hl2/bin/server.dll
+          path: game/hl2/bin/server.dll
           if-no-files-found: error
