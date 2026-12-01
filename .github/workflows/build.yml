@@ -15,20 +15,15 @@ jobs:
       CL: /D_CRT_SECURE_NO_WARNINGS /D_CRT_NONSTDC_NO_WARNINGS /wd4996 /wd4244 /wd4267 /wd4018 /wd4100 /wd4127 /wd4305 /wd4800 /wd4995
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Generate projects
-        working-directory: src
-        run: call createallprojects.bat
-
-      - name: Build server.dll (Release)
+      - name: Generate and Build 32-bit HL2 Server
         working-directory: src
         run: |
-          msbuild everything.sln /p:Configuration=Release /t:Server__HL2_ /m /v:minimal /p:WindowsTargetPlatformVersion=10.0 /p:PlatformToolset=v143 /p:TreatWarningAsError=false
+          devtools\bin\vpc.exe /hl2 /win32 +server /mksln hl2_server.sln
+          msbuild hl2_server.sln /p:Configuration=Release /m /v:minimal /p:WindowsTargetPlatformVersion=10.0 /p:PlatformToolset=v143 /p:TreatWarningAsError=false
 
       - name: Locate server.dll
         run: |
